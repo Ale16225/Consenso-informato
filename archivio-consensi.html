@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Archivio consensi · Jocallaz</title>
+<link rel="icon" href="https://jocallazmassaggi.it/logo.png">
+<style>
+:root{--teal:#1b6f7d;--teal2:#165b67;--bg:#f2f5f7;--paper:#fff;--ink:#1f3340;--muted:#4f6372;--line:#dce5ea;--ok:#1f9d55;--err:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:Georgia,serif;font-size:1.5rem;margin:6px 0 4px}
+.lead{color:var(--muted);margin:0 0 16px}
+input[type=password],input[type=search]{width:100%;padding:12px;border:1px solid #bccbd3;border-radius:10px;font:inherit;background:#fff}
+button,a.btn{font:inherit;font-weight:600;border-radius:10px;padding:10px 14px;border:1px solid var(--teal);background:#fff;color:var(--teal2);cursor:pointer;text-decoration:none;display:inline-block}
+button.p{background:var(--teal);color:#fff}
+button.d{border-color:var(--err);color:var(--err)}
+button.armed{background:var(--err);color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.n{font-weight:700;font-size:1.05rem}
+.s{color:var(--muted);font-size:.9rem}
+.chip{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:#e6edf0;color:#35505e;margin:6px 6px 0 0}
+.chip.si{background:#d9f2e4;color:#176c3b}
+.err{color:var(--err);font-weight:600;min-height:1.3em;margin:8px 0}
+[hidden]{display:none!important}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+</style>
+</head>
+<body><div class="wrap">
+<div id="login">
+<h1>Archivio consensi</h1>
+<p class="lead">Area riservata. Inserisci la password dell’app.</p>
+<input type="password" id="pw" placeholder="Password" autocomplete="current-password">
+<div class="err" id="e1"></div>
+<button class="p" id="entra">Entra</button>
+</div>
+<div id="arch" hidden>
+<div class="top"><h1 style="margin:0">Consensi firmati</h1><button id="esci">Esci</button></div>
+<input type="search" id="q" placeholder="Cerca per nome o telefono">
+<p class="s" id="cnt"></p>
+<div class="err" id="e2"></div>
+<div id="lista"></div>
+</div>
+</div>
+<script>
+var WORKER='https://assistente-jocallaz.massoterapiajocallaz.workers.dev';
+var $=function(i){return document.getElementById(i)};
+var KEY='jocallaz-arch-pw',tutti=[];
+function pw(){try{return localStorage.getItem(KEY)||''}catch(_){return ''}}
+async function api(p,o){
+  var r=await fetch(WORKER+p,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chiave:pw()},o||{}))});
+  var j=await r.json();if(j.errore)throw new Error(j.errore);return j;
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function quando(t){return new Date(t).toLocaleString('it-IT',{timeZone:'Europe/Rome',dateStyle:'medium',timeStyle:'short'})}
+function render(){
+  var q=$('q').value.trim().toLowerCase();
+  var l=tutti.filter(function(c){return !q||(c.nome+' '+c.cognome+' '+c.tel).toLowerCase().indexOf(q)>=0});
+  $('cnt').textContent=l.length+' '+(l.length===1?'modulo':'moduli')+(q?' trovati':' in archivio');
+  $('lista').innerHTML=l.map(function(c){
+    return '<div class="card"><div class="n">'+esc(c.nome)+' '+esc(c.cognome)+'</div><div class="s">'+esc(c.tel)+' · firmato il '+esc(quando(c.t))+'</div>'+
+    '<span class="chip '+(c.foto==='si'?'si':'')+'">Foto, video e pubblicazione: '+(c.foto==='si'?'sì':'no')+'</span>'+
+    '<div class="row"><button class="p" data-a="pdf" data-id="'+esc(c.id)+'">Scarica PDF</button><button class="d" data-a="del" data-id="'+esc(c.id)+'">Elimina</button></div></div>';
+  }).join('')||'<p class="s">Nessun modulo ancora.</p>';
+}
+async function carica(){
+  $('e2').textContent='';
+  try{var j=await api('/app/consensi');tutti=j.consensi||[];$('login').hidden=true;$('arch').hidden=false;render()}
+  catch(x){$('login').hidden=false;$('arch').hidden=true;$('e1').textContent=/password/i.test(x.message)?'Password non corretta.':'Non riesco a collegarmi: '+x.message}
+}
+$('entra').addEventListener('click',function(){try{localStorage.setItem(KEY,$('pw').value.trim())}catch(_){}carica()});
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('entra').click()});
+$('esci').addEventListener('click',function(){try{localStorage.removeItem(KEY)}catch(_){}location.reload()});
+$('q').addEventListener('input',render);
+$('lista').addEventListener('click',async function(e){
+  var b=e.target.closest('button');if(!b)return;var id=b.dataset.id;$('e2').textContent='';
+  if(b.dataset.a==='pdf'){
+    b.disabled=true;var t=b.textContent;b.textContent='Un attimo…';
+    try{var j=await api('/app/consenso',{id:id});var bin=atob(j.pdf),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));a.download=j.nomeFile||'consenso.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},3000)}
+    catch(x){$('e2').textContent='Non riesco a scaricare: '+x.message}
+    b.disabled=false;b.textContent=t;
+  }else if(b.dataset.a==='del'){
+    if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tocca ancora per eliminare';setTimeout(function(){b.classList.remove('armed');b.textContent='Elimina'},4000);return}
+    try{await api('/app/consenso-elimina',{id:id});tutti=tutti.filter(function(c){return c.id!==id});render()}catch(x){$('e2').textContent='Non riesco a eliminare: '+x.message}
+  }
+});
+if(pw())carica();
+</script></body></html>
