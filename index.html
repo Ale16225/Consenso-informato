@@ -75,6 +75,12 @@ a{color:var(--teal2)}
 <label class="f">Data di nascita <span class="o">(facoltativa)</span><input type="date" id="nascita" autocomplete="bday"></label>
 <label class="f">Codice fiscale <span class="o">(facoltativo)</span><input type="text" id="cf" autocapitalize="characters" maxlength="16"></label>
 </div>
+<label class="f">Indirizzo di residenza <span class="o">(via e numero civico, per la fattura)</span><input type="text" id="indirizzo" autocomplete="street-address"></label>
+<div class="grid">
+<label class="f">CAP<input type="text" id="cap" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
+<label class="f">Città<input type="text" id="citta" autocomplete="address-level2"></label>
+</div>
+<label class="f">Provincia <span class="o">(sigla, es. TO)</span><input type="text" id="prov" autocapitalize="characters" maxlength="2" autocomplete="address-level1"></label>
 <label class="f">Condizioni di salute da segnalare <span class="o">(gravidanza, patologie, terapie in corso, allergie, interventi recenti… facoltativo)</span><textarea id="salute"></textarea></label>
 </section>
 
@@ -95,11 +101,6 @@ a{color:var(--teal2)}
 <h2>Foto, video e pubblicazione <span class="small">(scegli sempre, puoi dire no)</span></h2>
 <p class="txt" id="t_foto"></p>
 <div class="scelta" id="s_foto"><label><input type="radio" name="foto" value="si">Acconsento</label><label><input type="radio" name="foto" value="no">Non acconsento</label></div>
-</section>
-
-<section class="card">
-<h2>Messaggi WhatsApp <span class="small">(facoltativo)</span></h2>
-<label class="chk"><input type="checkbox" id="wa"><b id="t_wa" style="font-weight:500"></b></label>
 </section>
 
 <section class="card">
@@ -135,11 +136,10 @@ var TESTI={
  informato:"Dichiaro di essere stato/a informato/a in modo chiaro sulle modalità, sulle finalità e sui benefici del trattamento di massoterapia che mi verrà praticato, e sulle possibili reazioni transitorie (come arrossamento, indolenzimento o stanchezza nei giorni successivi). So che il trattamento non è una prestazione medica e non sostituisce visite, diagnosi o terapie del mio medico. Ho potuto porre tutte le domande che desideravo e ho ricevuto risposte soddisfacenti. Ho segnalato le mie condizioni di salute rilevanti (ad esempio gravidanza, patologie, terapie in corso, allergie, interventi recenti) e mi impegno a comunicare ogni variazione. So che posso interrompere il trattamento in qualsiasi momento.",
  privacy:"Ho letto l’informativa privacy ai sensi degli artt. 13 e 14 del Regolamento UE 2016/679 (GDPR). Acconsento al trattamento dei miei dati personali, compresi i dati relativi alla salute che comunico, da parte del Titolare (Jocallaz Alessio, Via Giuseppe Garibaldi 3, 10090 Montalenghe TO) per l’erogazione del servizio e la gestione degli appuntamenti. Posso revocare il consenso in qualsiasi momento scrivendo a massoterapiajocallaz@gmail.com, senza pregiudicare i trattamenti già svolti.",
  foto:"Autorizzo la realizzazione di fotografie e video durante le sedute e la loro pubblicazione sui canali social, sul sito web e sul materiale promozionale di Massoterapia Jocallaz. L’autorizzazione è gratuita e può essere revocata in qualsiasi momento scrivendo a massoterapiajocallaz@gmail.com: la revoca vale per il futuro e il Titolare rimuoverà il materiale dai canali che gestisce. Se non acconsento, il trattamento si svolge regolarmente senza foto né video.",
- wa:"Acconsento a ricevere su WhatsApp la richiesta di recensione dopo il trattamento e un promemoria di mantenimento. Posso smettere di riceverli in qualsiasi momento rispondendo STOP."
 };
 var $=function(i){return document.getElementById(i)};
 $('t_informato').textContent=TESTI.informato;$('t_privacy').textContent=TESTI.privacy;
-$('t_foto').textContent=TESTI.foto;$('t_wa').textContent=TESTI.wa;
+$('t_foto').textContent=TESTI.foto;
 
 /* ---------- firma ---------- */
 var cv=$('pad'),cx=cv.getContext('2d'),ink=false,drawing=false,last=null;
@@ -222,11 +222,11 @@ function costruisciPDF(d){
   p.text('Nome e cognome: '+d.nome+' '+d.cognome,10.5,false,2);
   p.text('Telefono: '+d.tel+(d.email?'    Email: '+d.email:''),10.5,false,2);
   if(d.nascita||d.cf)p.text((d.nascita?'Data di nascita: '+d.nascita.split('-').reverse().join('/')+'    ':'')+(d.cf?'Codice fiscale: '+d.cf:''),10.5,false,2);
+  if(d.indirizzo||d.citta)p.text('Residenza: '+[d.indirizzo,[d.cap,d.citta].filter(Boolean).join(' ')+(d.prov?' ('+d.prov+')':'')].filter(function(x){return x&&x.trim()}).join(', '),10.5,false,2);
   p.text('Condizioni di salute segnalate: '+(d.salute||'nessuna segnalata'),10.5,false,4);
   p.h('Consenso al trattamento');p.text(TESTI.informato,9.5,false,4);p.box(true,'Ho letto e compreso. Acconsento al trattamento.');
   p.h('Privacy e dati sulla salute (GDPR)');p.text(TESTI.privacy,9.5,false,4);p.box(true,'Acconsento al trattamento dei miei dati.');
   p.h('Foto, video e pubblicazione');p.text(TESTI.foto,9.5,false,3);p.box(d.foto==='si','Foto, video e loro pubblicazione: '+esito(d.foto));
-  p.h('Messaggi WhatsApp');p.text(TESTI.wa,9.5,false,3);p.box(d.wa,'Richiesta di recensione e promemoria: '+(d.wa?'ACCONSENTO':'NON ACCONSENTO'));
   p.keep(190);p.rule();
   p.text('Data e ora della firma: '+d.quando,10.5,true,6);
   p.text('Firma del cliente',10.5,true,4);
@@ -265,16 +265,16 @@ $('f').addEventListener('submit',async function(e){
   if(falle.length){err.textContent='Manca: '+falle.join(', ')+'.';var b=document.querySelector('.bad');if(b)b.scrollIntoView({block:'center',behavior:'smooth'});return}
   var btn=$('invia');btn.disabled=true;btn.textContent='Invio in corso…';
   var fj=firmaJpeg();
-  var d={nome:val('nome'),cognome:val('cognome'),tel:val('tel'),email:val('email'),nascita:val('nascita'),cf:val('cf').toUpperCase(),salute:val('salute'),
-    foto:foto.value,pubbl:foto.value,wa:$('wa').checked,
+  var d={nome:val('nome'),cognome:val('cognome'),tel:val('tel'),email:val('email'),nascita:val('nascita'),cf:val('cf').toUpperCase(),indirizzo:val('indirizzo'),cap:val('cap'),citta:val('citta'),prov:val('prov').toUpperCase(),salute:val('salute'),
+    foto:foto.value,pubbl:foto.value,
     quando:new Date().toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),firmaJpg:fj.url,fw:fj.w,fh:fj.h};
   var pdf=costruisciPDF(d);
   var nomeFile='Consenso_'+d.cognome.replace(/\W+/g,'')+'_'+d.nome.replace(/\W+/g,'')+'_'+new Date().toISOString().slice(0,10)+'.pdf';
   ultimo={pdf:pdf,nome:nomeFile};
   try{
     var r=await fetch(WORKER+'/consenso/invia',{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({nome:d.nome,cognome:d.cognome,tel:d.tel,email:d.email,nascita:d.nascita,cf:d.cf,salute:d.salute,
-        informato:true,privacy:true,foto:d.foto,pubbl:d.pubbl,wa:d.wa,quando:d.quando,pdf:b64(pdf)})});
+      body:JSON.stringify({nome:d.nome,cognome:d.cognome,tel:d.tel,email:d.email,nascita:d.nascita,cf:d.cf,indirizzo:d.indirizzo,cap:d.cap,citta:d.citta,prov:d.prov,salute:d.salute,
+        informato:true,privacy:true,foto:d.foto,pubbl:d.pubbl,quando:d.quando,pdf:b64(pdf)})});
     var j=await r.json();
     if(!j||!j.ok)throw new Error((j&&j.errore)||'errore');
     $('modulo').hidden=true;$('fine').hidden=false;
