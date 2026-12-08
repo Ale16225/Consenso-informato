@@ -124,7 +124,7 @@ a{color:var(--teal2)}
 <div class="row" style="justify-content:center">
 <button class="p" type="button" id="scarica">Scarica la tua copia (PDF)</button>
 <p class="small"><a id="pdfLink" href="#" target="_blank" rel="noopener" hidden>Se il download non parte, tocca qui per aprire il PDF e salvarlo da lì</a></p>
-<button type="button" id="nuovo">Nuovo cliente</button>
+
 </div>
 </section>
 </div>
@@ -296,7 +296,7 @@ $('f').addEventListener('submit',async function(e){
 });
 ['input','change'].forEach(function(n){$('f').addEventListener(n,function(){$('err').textContent='';Array.prototype.forEach.call(document.querySelectorAll('.bad'),function(x){x.classList.remove('bad')})})});
 $('scarica').addEventListener('click',function(){if(ultimo)scarica(ultimo.pdf,ultimo.nome)});
-$('nuovo').addEventListener('click',function(){location.reload()});
+
 </script>
 </body>
 </html>
