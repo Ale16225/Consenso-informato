@@ -253,7 +253,8 @@ function scarica(u,nome){
   var url=URL.createObjectURL(blob);
   var l=$('pdfLink');if(l){l.href=url;l.hidden=false}
   // 1) telefoni: foglio di condivisione (salva su File, Drive, WhatsApp, email…)
-  if(f&&navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){
+  var telefono=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+  if(telefono&&f&&navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){
     navigator.share({files:[f],title:nome}).catch(function(){});
     return;
   }
