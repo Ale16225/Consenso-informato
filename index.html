@@ -73,7 +73,7 @@ a{color:var(--teal2)}
 </div>
 <div class="grid">
 <label class="f">Data di nascita <span class="o">(facoltativa)</span><input type="date" id="nascita" autocomplete="bday"></label>
-<label class="f">Codice fiscale <span class="o">(facoltativo)</span><input type="text" id="cf" autocapitalize="characters" maxlength="16"></label>
+<label class="f">Codice fiscale *<input type="text" id="cf" autocapitalize="characters" maxlength="16"></label>
 </div>
 <label class="f">Indirizzo di residenza <span class="o">(via e numero civico, per la fattura)</span><input type="text" id="indirizzo" autocomplete="street-address"></label>
 <div class="grid">
@@ -226,7 +226,7 @@ function costruisciPDF(d){
   p.text('Condizioni di salute segnalate: '+(d.salute||'nessuna segnalata'),10.5,false,4);
   p.h('Consenso al trattamento');p.text(TESTI.informato,9.5,false,4);p.box(true,'Ho letto e compreso. Acconsento al trattamento.');
   p.h('Privacy e dati sulla salute (GDPR)');p.text(TESTI.privacy,9.5,false,4);p.box(true,'Acconsento al trattamento dei miei dati.');
-  p.h('Foto, video e pubblicazione');p.text(TESTI.foto,9.5,false,3);p.box(d.foto==='si','Foto, video e loro pubblicazione: '+esito(d.foto));
+  p.h('Foto, video e pubblicazione');p.text(TESTI.foto,9.5,false,3);p.box(d.foto==='si','ACCONSENTO a foto, video e loro pubblicazione');p.box(d.foto!=='si','NON ACCONSENTO a foto, video e loro pubblicazione');
   p.keep(190);p.rule();
   p.text('Data e ora della firma: '+d.quando,10.5,true,6);
   p.text('Firma del cliente',10.5,true,4);
@@ -257,7 +257,7 @@ $('f').addEventListener('submit',async function(e){
   Array.prototype.forEach.call(document.querySelectorAll('.bad'),function(x){x.classList.remove('bad')});
   var falle=[];
   function req(ok,el,msg){if(!ok){falle.push(msg);if(el)$(el).classList.add('bad')}}
-  req(val('nome'),'nome','il nome');req(val('cognome'),'cognome','il cognome');req(val('tel').replace(/\D/g,'').length>=6,'tel','il telefono');
+  req(/^[A-Za-z0-9]{16}$/.test(val('cf').replace(/\s/g,'')),'cf','il codice fiscale (16 caratteri)');req(val('nome'),'nome','il nome');req(val('cognome'),'cognome','il cognome');req(val('tel').replace(/\D/g,'').length>=6,'tel','il telefono');
   req($('informato').checked,'w_informato','il consenso al trattamento');req($('privacy').checked,'w_privacy','il consenso privacy');
   var foto=document.querySelector('input[name=foto]:checked');
   req(foto,'s_foto','la scelta su foto e video');
@@ -265,7 +265,7 @@ $('f').addEventListener('submit',async function(e){
   if(falle.length){err.textContent='Manca: '+falle.join(', ')+'.';var b=document.querySelector('.bad');if(b)b.scrollIntoView({block:'center',behavior:'smooth'});return}
   var btn=$('invia');btn.disabled=true;btn.textContent='Invio in corso…';
   var fj=firmaJpeg();
-  var d={nome:val('nome'),cognome:val('cognome'),tel:val('tel'),email:val('email'),nascita:val('nascita'),cf:val('cf').toUpperCase(),indirizzo:val('indirizzo'),cap:val('cap'),citta:val('citta'),prov:val('prov').toUpperCase(),salute:val('salute'),
+  var d={nome:val('nome'),cognome:val('cognome'),tel:val('tel'),email:val('email'),nascita:val('nascita'),cf:val('cf').replace(/\s/g,'').toUpperCase(),indirizzo:val('indirizzo'),cap:val('cap'),citta:val('citta'),prov:val('prov').toUpperCase(),salute:val('salute'),
     foto:foto.value,pubbl:foto.value,
     quando:new Date().toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),firmaJpg:fj.url,fw:fj.w,fh:fj.h};
   var pdf=costruisciPDF(d);
