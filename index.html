@@ -123,6 +123,7 @@ a{color:var(--teal2)}
 <p class="lead" id="fineTxt"></p>
 <div class="row" style="justify-content:center">
 <button class="p" type="button" id="scarica">Scarica la tua copia (PDF)</button>
+<p class="small"><a id="pdfLink" href="#" target="_blank" rel="noopener" hidden>Se il download non parte, tocca qui per aprire il PDF e salvarlo da lì</a></p>
 <button type="button" id="nuovo">Nuovo cliente</button>
 </div>
 </section>
@@ -249,8 +250,16 @@ function firmaJpeg(){
 function scarica(u,nome){
   var blob=new Blob([u],{type:'application/pdf'});
   var f=null;try{f=new File([blob],nome,{type:'application/pdf'})}catch(_){}
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+  var url=URL.createObjectURL(blob);
+  var l=$('pdfLink');if(l){l.href=url;l.hidden=false}
+  // 1) telefoni: foglio di condivisione (salva su File, Drive, WhatsApp, email…)
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){
+    navigator.share({files:[f],title:nome}).catch(function(){});
+    return;
+  }
+  // 2) computer e browser normali: download diretto
+  var a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();
+  setTimeout(function(){a.remove()},4000);
 }
 $('f').addEventListener('submit',async function(e){
   e.preventDefault();var err=$('err');err.textContent='';
